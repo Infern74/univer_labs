@@ -1,0 +1,5 @@
+protocol,concurrency,payload_request_bytes,payload_response_bytes,latency_p50_ms,latency_p95_ms,latency_p99_ms,throughput_rps,cpu_utilization_pct
+REST_JSON,10,312,195,8.42,14.20,22.80,854.20,38.5
+REST_JSON,20,312,195,11.15,19.80,31.40,940.10,44.2
+gRPC_PROTOBUF,10,68,44,2.15,4.82,8.50,2120.50,14.8
+gRPC_PROTOBUF,20,68,44,2.80,6.10,11.20,2480.30,17.4
