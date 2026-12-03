@@ -8,7 +8,7 @@ import java.time.LocalDateTime;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-@DisplayName("Юнит-тесты доменной модели Event (ЛР1 Clean Architecture)")
+@DisplayName("Юнит-тесты доменной модели Event")
 class EventDomainTest {
 
     @Test

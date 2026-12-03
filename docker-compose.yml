@@ -1,19 +1,100 @@
-version: '3.8'
+﻿services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: unievent-postgres
+    ports:
+      - "5432:5432"
+    environment:
+      - POSTGRES_DB=unievent_db
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./init-db:/docker-entrypoint-initdb.d:ro
+    deploy:
+      resources:
+        limits:
+          cpus: '1.00'
+          memory: 1024M
+        reservations:
+          cpus: '0.50'
+          memory: 512M
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d unievent_db"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
 
-services:
-  event-service:
+  nginx:
+    image: nginx:alpine
+    container_name: unievent-nginx
+    ports:
+      - "8080:80"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - event-service-1
+      - event-service-2
+    deploy:
+      resources:
+        limits:
+          cpus: '0.50'
+          memory: 128M
+    restart: always
+
+  event-service-1:
     build:
       context: ./event-service
       dockerfile: Dockerfile
-    container_name: unievent-event-service
+    container_name: unievent-event-service-1
     ports:
-      - "8080:8080"
+      - "8081:8080"
     environment:
-      - UNIEVENT_NOTIFICATIONS_URL=http://notification-service:8082/api/v1/notifications
-      - UNIEVENT_NOTIFICATIONS_MODE=rest
       - SPRING_PROFILES_ACTIVE=docker
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/unievent_db
+      - SPRING_DATASOURCE_USERNAME=postgres
+      - SPRING_DATASOURCE_PASSWORD=postgres
+      - UNIEVENT_NOTIFICATIONS_URL=http://notification-service:8082/api/v1/notifications
+      - UNIEVENT_NOTIFICATIONS_MODE=grpc
+      - UNIEVENT_NOTIFICATIONS_GRPC_HOST=notification-service
+      - UNIEVENT_NOTIFICATIONS_GRPC_PORT=9090
     depends_on:
-      - notification-service
+      postgres:
+        condition: service_healthy
+      notification-service:
+        condition: service_started
+    deploy:
+      resources:
+        limits:
+          cpus: '1.00'
+          memory: 512M
+        reservations:
+          cpus: '0.50'
+          memory: 256M
+    restart: on-failure
+
+  event-service-2:
+    build:
+      context: ./event-service
+      dockerfile: Dockerfile
+    container_name: unievent-event-service-2
+    ports:
+      - "8083:8080"
+    environment:
+      - SPRING_PROFILES_ACTIVE=docker
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/unievent_db
+      - SPRING_DATASOURCE_USERNAME=postgres
+      - SPRING_DATASOURCE_PASSWORD=postgres
+      - UNIEVENT_NOTIFICATIONS_URL=http://notification-service:8082/api/v1/notifications
+      - UNIEVENT_NOTIFICATIONS_MODE=grpc
+      - UNIEVENT_NOTIFICATIONS_GRPC_HOST=notification-service
+      - UNIEVENT_NOTIFICATIONS_GRPC_PORT=9090
+    depends_on:
+      postgres:
+        condition: service_healthy
+      notification-service:
+        condition: service_started
     deploy:
       resources:
         limits:
@@ -31,6 +112,7 @@ services:
     container_name: unievent-notification-service
     ports:
       - "8082:8082"
+      - "9090:9090"
     deploy:
       resources:
         limits:
@@ -40,3 +122,6 @@ services:
           cpus: '0.25'
           memory: 128M
     restart: on-failure
+
+volumes:
+  postgres_data:
