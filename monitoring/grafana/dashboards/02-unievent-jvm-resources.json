@@ -1,0 +1,56 @@
+{
+  "uid": "unievent-jvm-resources",
+  "title": "UniEvent — JVM, CPU, Memory & HikariCP",
+  "tags": ["unievents", "jvm", "resources"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "5s",
+  "time": { "from": "now-15m", "to": "now" },
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "JVM Process CPU Usage (%)",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
+      "datasource": { "type": "postgres", "uid": "postgres" },
+      "fieldConfig": { "defaults": { "unit": "percent", "min": 0, "custom": { "lineWidth": 2, "fillOpacity": 20 } } },
+      "targets": [
+        { "refId": "A", "format": "time_series", "rawSql": "SELECT ts AS \"time\", val AS \"value\", instance_name AS \"metric\" FROM monitoring_metrics WHERE $__timeFilter(ts) AND metric_name = 'jvm_cpu_pct' ORDER BY ts" }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "JVM Heap Memory Used (MB)",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
+      "datasource": { "type": "postgres", "uid": "postgres" },
+      "fieldConfig": { "defaults": { "unit": "decmbytes", "custom": { "lineWidth": 2, "fillOpacity": 18 } } },
+      "targets": [
+        { "refId": "A", "format": "time_series", "rawSql": "SELECT ts AS \"time\", val AS \"value\", instance_name || ' Heap MB' AS \"metric\" FROM monitoring_metrics WHERE $__timeFilter(ts) AND metric_name = 'jvm_heap_mb' ORDER BY ts" }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "Container CPU Usage under Load (%)",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 8 },
+      "datasource": { "type": "postgres", "uid": "postgres" },
+      "fieldConfig": { "defaults": { "unit": "percent", "custom": { "lineWidth": 2, "fillOpacity": 15 } } },
+      "targets": [
+        { "refId": "A", "format": "time_series", "rawSql": "SELECT ts AS \"time\", val AS \"value\", instance_name AS \"metric\" FROM monitoring_metrics WHERE $__timeFilter(ts) AND metric_name = 'docker_cpu_pct' AND instance_name IN ('unievent-event-service-1', 'unievent-event-service-2', 'unievent-notification-service', 'unievent-postgres') ORDER BY ts" }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "HikariCP Pool Active & Idle Connections",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 8 },
+      "datasource": { "type": "postgres", "uid": "postgres" },
+      "fieldConfig": { "defaults": { "unit": "short", "custom": { "lineWidth": 2, "fillOpacity": 18 } } },
+      "targets": [
+        { "refId": "A", "format": "time_series", "rawSql": "SELECT ts AS \"time\", val AS \"value\", label AS \"metric\" FROM monitoring_metrics WHERE $__timeFilter(ts) AND metric_name IN ('hikari_active', 'hikari_idle') ORDER BY ts" }
+      ]
+    }
+  ]
+}

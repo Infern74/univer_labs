@@ -1,0 +1,11 @@
+apiVersion: 1
+
+providers:
+  - name: 'UniEvent Dashboards'
+    orgId: 1
+    folder: 'UniEvent'
+    type: file
+    disableDeletion: false
+    editable: true
+    options:
+      path: /var/lib/grafana/dashboards

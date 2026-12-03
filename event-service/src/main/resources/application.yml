@@ -32,3 +32,9 @@ management:
     web:
       exposure:
         include: health,info,metrics
+  metrics:
+    tags:
+      application: ${spring.application.name}
+    distribution:
+      percentiles:
+        http.server.requests: 0.5, 0.95, 0.99

@@ -1,0 +1,104 @@
+{
+  "uid": "unievent-http-performance",
+  "title": "UniEvent — HTTP Performance & Latency",
+  "tags": ["unievents", "http"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "5s",
+  "time": { "from": "now-15m", "to": "now" },
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Total HTTP Throughput (RPS)",
+      "gridPos": { "h": 4, "w": 6, "x": 0, "y": 0 },
+      "datasource": { "type": "postgres", "uid": "postgres" },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] } },
+      "fieldConfig": { "defaults": { "unit": "reqps", "decimals": 1, "color": { "mode": "thresholds" }, "thresholds": { "steps": [{ "color": "green", "value": null }] } } },
+      "targets": [
+        { "refId": "A", "format": "time_series", "rawSql": "SELECT date_trunc('second', ts) AS \"time\", SUM(val) AS \"Total RPS\" FROM monitoring_metrics WHERE $__timeFilter(ts) AND metric_name = 'http_rps' GROUP BY 1 ORDER BY 1" }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "p95 Latency (ms)",
+      "gridPos": { "h": 4, "w": 6, "x": 6, "y": 0 },
+      "datasource": { "type": "postgres", "uid": "postgres" },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] } },
+      "fieldConfig": { "defaults": { "unit": "ms", "decimals": 2, "color": { "mode": "thresholds" }, "thresholds": { "steps": [{ "color": "green", "value": null }, { "color": "orange", "value": 50 }, { "color": "red", "value": 200 }] } } },
+      "targets": [
+        { "refId": "A", "format": "time_series", "rawSql": "SELECT date_trunc('second', ts) AS \"time\", AVG(val) AS \"p95 ms\" FROM monitoring_metrics WHERE $__timeFilter(ts) AND metric_name = 'http_p95_ms' GROUP BY 1 ORDER BY 1" }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "p50 Median Latency (ms)",
+      "gridPos": { "h": 4, "w": 6, "x": 12, "y": 0 },
+      "datasource": { "type": "postgres", "uid": "postgres" },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] } },
+      "fieldConfig": { "defaults": { "unit": "ms", "decimals": 2, "color": { "mode": "thresholds" }, "thresholds": { "steps": [{ "color": "blue", "value": null }] } } },
+      "targets": [
+        { "refId": "A", "format": "time_series", "rawSql": "SELECT date_trunc('second', ts) AS \"time\", AVG(val) AS \"p50 ms\" FROM monitoring_metrics WHERE $__timeFilter(ts) AND metric_name = 'http_p50_ms' GROUP BY 1 ORDER BY 1" }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "5xx Error Rate (%)",
+      "gridPos": { "h": 4, "w": 6, "x": 18, "y": 0 },
+      "datasource": { "type": "postgres", "uid": "postgres" },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] } },
+      "fieldConfig": { "defaults": { "unit": "percent", "decimals": 2, "color": { "mode": "thresholds" }, "thresholds": { "steps": [{ "color": "green", "value": null }, { "color": "red", "value": 1 }] } } },
+      "targets": [
+        { "refId": "A", "format": "time_series", "rawSql": "SELECT date_trunc('second', ts) AS \"time\", AVG(val) AS \"Error %\" FROM monitoring_metrics WHERE $__timeFilter(ts) AND metric_name = 'http_err_pct' GROUP BY 1 ORDER BY 1" }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "HTTP Throughput (RPS) by Endpoint & Instance",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 4 },
+      "datasource": { "type": "postgres", "uid": "postgres" },
+      "fieldConfig": { "defaults": { "unit": "reqps", "custom": { "lineWidth": 2, "fillOpacity": 18 } } },
+      "targets": [
+        { "refId": "A", "format": "time_series", "rawSql": "SELECT ts AS \"time\", val AS \"value\", label AS \"metric\" FROM monitoring_metrics WHERE $__timeFilter(ts) AND metric_name = 'http_rps' ORDER BY ts" }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "HTTP Latency Quantiles p50 vs p95 (ms)",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 4 },
+      "datasource": { "type": "postgres", "uid": "postgres" },
+      "fieldConfig": { "defaults": { "unit": "ms", "custom": { "lineWidth": 2, "fillOpacity": 15 } } },
+      "targets": [
+        { "refId": "A", "format": "time_series", "rawSql": "SELECT ts AS \"time\", val AS \"value\", label AS \"metric\" FROM monitoring_metrics WHERE $__timeFilter(ts) AND metric_name IN ('http_p95_ms', 'http_p50_ms') ORDER BY ts" }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "HTTP Requests by Instance (RPS)",
+      "gridPos": { "h": 7, "w": 12, "x": 0, "y": 12 },
+      "datasource": { "type": "postgres", "uid": "postgres" },
+      "fieldConfig": { "defaults": { "unit": "reqps", "custom": { "lineWidth": 2, "fillOpacity": 20 } } },
+      "targets": [
+        { "refId": "A", "format": "time_series", "rawSql": "SELECT date_trunc('second', ts) AS \"time\", SUM(val) AS \"value\", instance_name AS \"metric\" FROM monitoring_metrics WHERE $__timeFilter(ts) AND metric_name = 'http_rps' GROUP BY 1, 3 ORDER BY 1" }
+      ]
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "Average Request Processing Time (ms)",
+      "gridPos": { "h": 7, "w": 12, "x": 12, "y": 12 },
+      "datasource": { "type": "postgres", "uid": "postgres" },
+      "fieldConfig": { "defaults": { "unit": "ms", "custom": { "lineWidth": 2, "fillOpacity": 15 } } },
+      "targets": [
+        { "refId": "A", "format": "time_series", "rawSql": "SELECT ts AS \"time\", val AS \"value\", instance_name || ' avg' AS \"metric\" FROM monitoring_metrics WHERE $__timeFilter(ts) AND metric_name = 'http_avg_ms' ORDER BY ts" }
+      ]
+    }
+  ]
+}

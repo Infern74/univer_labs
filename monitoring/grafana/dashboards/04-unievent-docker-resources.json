@@ -1,0 +1,58 @@
+{
+  "uid": "unievent-docker-resources",
+  "title": "UniEvent — Docker Containers CPU & Memory",
+  "tags": ["unievents", "docker", "containers"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "5s",
+  "time": { "from": "now-15m", "to": "now" },
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "Docker Container CPU Usage (%)",
+      "gridPos": { "h": 9, "w": 12, "x": 0, "y": 0 },
+      "datasource": { "type": "postgres", "uid": "postgres" },
+      "fieldConfig": { "defaults": { "unit": "percent", "min": 0, "custom": { "lineWidth": 2, "fillOpacity": 20 } } },
+      "targets": [
+        { "refId": "A", "format": "time_series", "rawSql": "SELECT ts AS \"time\", val AS \"value\", instance_name AS \"metric\" FROM monitoring_metrics WHERE $__timeFilter(ts) AND metric_name = 'docker_cpu_pct' ORDER BY ts" }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "Docker Container Memory Usage (MB)",
+      "gridPos": { "h": 9, "w": 12, "x": 12, "y": 0 },
+      "datasource": { "type": "postgres", "uid": "postgres" },
+      "fieldConfig": { "defaults": { "unit": "decmbytes", "min": 0, "custom": { "lineWidth": 2, "fillOpacity": 20 } } },
+      "targets": [
+        { "refId": "A", "format": "time_series", "rawSql": "SELECT ts AS \"time\", val AS \"value\", instance_name AS \"metric\" FROM monitoring_metrics WHERE $__timeFilter(ts) AND metric_name = 'docker_mem_mb' ORDER BY ts" }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "bargauge",
+      "title": "Latest Memory Footprint by Container (MB)",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 9 },
+      "datasource": { "type": "postgres", "uid": "postgres" },
+      "options": { "orientation": "horizontal", "displayMode": "gradient", "reduceOptions": { "calcs": ["lastNotNull"] } },
+      "fieldConfig": { "defaults": { "unit": "decmbytes", "min": 0, "max": 1024 } },
+      "targets": [
+        { "refId": "A", "format": "time_series", "rawSql": "SELECT ts AS \"time\", val AS \"value\", instance_name AS \"metric\" FROM monitoring_metrics WHERE $__timeFilter(ts) AND metric_name = 'docker_mem_mb' ORDER BY ts" }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "bargauge",
+      "title": "Peak CPU Usage by Container (%)",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 9 },
+      "datasource": { "type": "postgres", "uid": "postgres" },
+      "options": { "orientation": "horizontal", "displayMode": "gradient", "reduceOptions": { "calcs": ["max"] } },
+      "fieldConfig": { "defaults": { "unit": "percent", "min": 0, "max": 100 } },
+      "targets": [
+        { "refId": "A", "format": "time_series", "rawSql": "SELECT ts AS \"time\", val AS \"value\", instance_name AS \"metric\" FROM monitoring_metrics WHERE $__timeFilter(ts) AND metric_name = 'docker_cpu_pct' ORDER BY ts" }
+      ]
+    }
+  ]
+}

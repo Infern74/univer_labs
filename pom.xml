@@ -11,7 +11,7 @@
     <packaging>pom</packaging>
 
     <name>UniEvent - Parent</name>
-    <description>Система управления университетскими мероприятиями — Этап 1 (Модульный монолит)</description>
+    <description>Система управления университетскими мероприятиями — Этап 2 (REST-декомпозиция)</description>
 
     <properties>
         <java.version>21</java.version>
@@ -24,6 +24,7 @@
 
     <modules>
         <module>event-service</module>
+        <module>notification-service</module>
     </modules>
 
     <dependencyManagement>
