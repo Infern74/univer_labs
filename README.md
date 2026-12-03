@@ -1,8 +1,8 @@
-# UniEvent — Этап 3: Межсервисный протокол gRPC и Protocol Buffers
+# UniEvent — Этап 4: Распределённая система (Nginx, Outbox Saga, Chaos Test)
 
 Система управления университетскими мероприятиями, регистрацией студентов, выдачей билетов и рассылкой уведомлений. Проект демонстрирует последовательную эволюцию архитектуры от классического монолита к распределённому отказоустойчивому кластеру с подтверждением каждого этапа нагрузочными тестами и бенчмарками.
 
-Перевод внутреннего взаимодействия между `event-service` и `notification-service` на бинарный протокол gRPC (HTTP/2 + Protobuf) с поддержкой дедлайнов (`1500 мс`), серверного стриминга и переключателем режимов `rest` / `grpc`.
+Горизонтальное масштабирование `event-service` (2 stateless-экземпляра за балансировщиком Nginx), реализация распределённой согласованности через паттерн Transactional Outbox (Saga) и проверка отказоустойчивости при остановке узла под нагрузкой (`chaos_test.py`).
 
 ---
 
@@ -14,6 +14,7 @@
 | **ЛР1** | Модульный монолит (Clean Architecture, ArchUnit) | `lab-1` / `lab1-modular-monolith` | [docs/lab1-modular-monolith.md](docs/lab1-modular-monolith.md) | [ArchitectureRulesTest.java](event-service/src/test/java/ru/unievents/arch/ArchitectureRulesTest.java), [InMemoryEventRepositoryAdapter.java](event-service/src/main/java/ru/unievents/events/infrastructure/persistence/InMemoryEventRepositoryAdapter.java) |
 | **ЛР2** | REST-декомпозиция, PostgreSQL 16 (10 таблиц, 2 ГБ) | `lab-2` / `lab2-rest-decomposition` | [docs/lab2-rest-decomposition.md](docs/lab2-rest-decomposition.md) | [openapi-contracts.yaml](docs/openapi-contracts.yaml), [01-init-schema.sql](init-db/01-init-schema.sql), [seed_data.py](benchmark/seed_data.py) |
 | **ЛР3** | Межсервисный протокол gRPC и Protocol Buffers | `lab-3` / `lab3-grpc` | [docs/lab3-grpc.md](docs/lab3-grpc.md) | [notifications.proto](proto/notifications.proto), [GrpcNotificationClient.java](event-service/src/main/java/ru/unievents/notifications/infrastructure/grpc/GrpcNotificationClient.java), [results_lab3.csv](benchmark/results_lab3.csv) |
+| **ЛР4** | Распределённая система (Nginx, Outbox Saga, Chaos Test) | `lab-4` / `lab4-distributed-systems` | [docs/lab4-distributed-systems.md](docs/lab4-distributed-systems.md) | [nginx.conf](nginx/nginx.conf), [OutboxProcessor.java](event-service/src/main/java/ru/unievents/registrations/infrastructure/persistence/OutboxProcessor.java), [chaos_test.py](benchmark/chaos_test.py), [results_lab4.csv](benchmark/results_lab4.csv) |
 
 * **Сводная таблица архитектурных компромиссов:** [docs/tradeoff-table.md](docs/tradeoff-table.md)
 * **Контракты API:** [OpenAPI 3.0 (REST)](docs/openapi-contracts.yaml) | [Protocol Buffers (gRPC)](proto/notifications.proto)
@@ -21,7 +22,7 @@
 
 ---
 
-## Сравнительные графики производительности (ЛР1 — ЛР3)
+## Сравнительные графики производительности (ЛР1 — ЛР4)
 
 ![Сравнение пропускной способности (Throughput, RPS)](benchmark/throughput_comparison.png)
 
@@ -42,19 +43,33 @@
 mvn clean test
 ```
 
-### Запуск сервисов через Docker Compose:
+### Запуск распределённого кластера через Docker Compose:
 ```bash
 mvn clean package -DskipTests
 docker compose up -d --build
 ```
+Поднимаемые сервисы и лимиты ресурсов:
+- `unievent-postgres` (`postgres:16-alpine`, порт `5432`, `1.0 CPU / 1024M RAM`) — СУБД с 10 доменными таблицами и `outbox_events`
+- `unievent-nginx` (порт `8080`, `0.5 CPU / 128M RAM`) — балансировщик нагрузки Round-Robin с `proxy_next_upstream` failover
+- `unievent-event-service-1` (порт `8081`, `1.0 CPU / 512M RAM`) — 1-й экземпляр сервиса мероприятий
+- `unievent-event-service-2` (порт `8083`, `1.0 CPU / 512M RAM`) — 2-й экземпляр сервиса мероприятий
+- `unievent-notification-service` (порты `8082` REST и `9090` gRPC, `0.5 CPU / 256M RAM`) — сервис уведомлений
 
 ---
 
 ## База данных, генерация 2+ ГБ данных и бенчмарки
 
 ```bash
+# Наполнение базы PostgreSQL данными (режимы quick, medium, full_2gb до ~2.1-2.3 ГБ):
 python benchmark/seed_data.py --mode full_2gb
 python benchmark/seed_data.py --check-only
+
+# Запуск генератора нагрузки по сценариям S1 (чтение), S2 (запись), S3 (80/20):
 python benchmark/load_generator.py --duration 10 --concurrency 10
+
+# Запуск тестирования отказоустойчивости (Chaos Failover при остановке одного узла):
+python benchmark/chaos_test.py
+
+# Построение сравнительных графиков Throughput и Latency:
 python benchmark/generate_charts.py
 ```

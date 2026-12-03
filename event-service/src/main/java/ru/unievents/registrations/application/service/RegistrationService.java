@@ -15,6 +15,7 @@ import ru.unievents.registrations.application.dto.RegistrationDto;
 import ru.unievents.registrations.domain.exception.DuplicateRegistrationException;
 import ru.unievents.registrations.domain.model.Registration;
 import ru.unievents.registrations.domain.model.RegistrationStatus;
+import ru.unievents.registrations.domain.port.RegistrationEventPublisher;
 import ru.unievents.registrations.domain.repository.RegistrationRepository;
 
 import java.util.List;
@@ -27,14 +28,17 @@ public class RegistrationService {
     private final RegistrationRepository registrationRepository;
     private final EventRepository eventRepository;
     private final NotificationService notificationService;
+    private final RegistrationEventPublisher eventPublisher;
 
     public RegistrationService(
             RegistrationRepository registrationRepository,
             EventRepository eventRepository,
-            NotificationService notificationService) {
+            NotificationService notificationService,
+            RegistrationEventPublisher eventPublisher) {
         this.registrationRepository = registrationRepository;
         this.eventRepository = eventRepository;
         this.notificationService = notificationService;
+        this.eventPublisher = eventPublisher;
     }
 
     @Transactional
@@ -68,6 +72,15 @@ public class RegistrationService {
                 idempotencyKey
         );
         Registration savedRegistration = registrationRepository.save(registration);
+
+        if (eventPublisher != null) {
+            eventPublisher.publishRegistrationCreated(
+                    savedRegistration.getId(),
+                    event.getId(),
+                    savedRegistration.getStudentEmail(),
+                    savedRegistration.getTicketNumber()
+            );
+        }
 
         String noteInfo = "Notification sent successfully";
         try {

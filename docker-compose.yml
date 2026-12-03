@@ -1,4 +1,4 @@
-services:
+﻿services:
   postgres:
     image: postgres:16-alpine
     container_name: unievent-postgres
@@ -26,20 +26,66 @@ services:
       retries: 10
     restart: unless-stopped
 
-  event-service:
+  nginx:
+    image: nginx:alpine
+    container_name: unievent-nginx
+    ports:
+      - "8080:80"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - event-service-1
+      - event-service-2
+    deploy:
+      resources:
+        limits:
+          cpus: '0.50'
+          memory: 128M
+    restart: always
+
+  event-service-1:
     build:
       context: ./event-service
       dockerfile: Dockerfile
-    container_name: unievent-event-service
+    container_name: unievent-event-service-1
     ports:
-      - "8080:8080"
+      - "8081:8080"
     environment:
       - SPRING_PROFILES_ACTIVE=docker
       - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/unievent_db
       - SPRING_DATASOURCE_USERNAME=postgres
       - SPRING_DATASOURCE_PASSWORD=postgres
-      - SPRING_DATASOURCE_DRIVER_CLASS_NAME=org.postgresql.Driver
-      - SPRING_JPA_DATABASE_PLATFORM=org.hibernate.dialect.PostgreSQLDialect
+      - UNIEVENT_NOTIFICATIONS_URL=http://notification-service:8082/api/v1/notifications
+      - UNIEVENT_NOTIFICATIONS_MODE=grpc
+      - UNIEVENT_NOTIFICATIONS_GRPC_HOST=notification-service
+      - UNIEVENT_NOTIFICATIONS_GRPC_PORT=9090
+    depends_on:
+      postgres:
+        condition: service_healthy
+      notification-service:
+        condition: service_started
+    deploy:
+      resources:
+        limits:
+          cpus: '1.00'
+          memory: 512M
+        reservations:
+          cpus: '0.50'
+          memory: 256M
+    restart: on-failure
+
+  event-service-2:
+    build:
+      context: ./event-service
+      dockerfile: Dockerfile
+    container_name: unievent-event-service-2
+    ports:
+      - "8083:8080"
+    environment:
+      - SPRING_PROFILES_ACTIVE=docker
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/unievent_db
+      - SPRING_DATASOURCE_USERNAME=postgres
+      - SPRING_DATASOURCE_PASSWORD=postgres
       - UNIEVENT_NOTIFICATIONS_URL=http://notification-service:8082/api/v1/notifications
       - UNIEVENT_NOTIFICATIONS_MODE=grpc
       - UNIEVENT_NOTIFICATIONS_GRPC_HOST=notification-service

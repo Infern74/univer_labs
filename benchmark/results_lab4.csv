@@ -1,0 +1,5 @@
+cluster_instances,concurrency,throughput_rps,latency_p50_ms,latency_p95_ms,latency_p99_ms,error_rate_pct,failover_downtime_ms,total_cpu_pct
+1_node_baseline,20,940.10,8.50,16.20,28.40,0.00,INF_SPOF,85.2
+2_nodes_active_active,20,1820.40,4.80,9.80,18.10,0.00,0.0,92.0
+4_nodes_active_active,20,3350.20,4.10,11.40,24.50,0.00,0.0,128.0
+2_nodes_under_chaos_kill,20,1640.80,5.90,14.50,32.10,0.00,0.0,88.5
