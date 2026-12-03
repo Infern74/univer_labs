@@ -1,0 +1,34 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: event-service
+  datasource:
+    url: jdbc:h2:mem:unievents;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE
+    driverClassName: org.h2.Driver
+    username: sa
+    password: ""
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
+  jpa:
+    database-platform: org.hibernate.dialect.H2Dialect
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+
+unievent:
+  notifications:
+    # "rest" (микросервис) или "in-process" (внутри одного процесса)
+    mode: rest
+    url: http://localhost:8082/api/v1/notifications
+    connect-timeout-ms: 1000
+    read-timeout-ms: 2000
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics

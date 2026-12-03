@@ -1,0 +1,20 @@
+services:
+  event-service:
+    build:
+      context: ./event-service
+      dockerfile: Dockerfile
+    container_name: unievent-event-service
+    ports:
+      - "8080:8080"
+    environment:
+      - UNIEVENT_NOTIFICATIONS_MODE=in-process
+      - SPRING_PROFILES_ACTIVE=docker
+    deploy:
+      resources:
+        limits:
+          cpus: '1.00'
+          memory: 512M
+        reservations:
+          cpus: '0.50'
+          memory: 256M
+    restart: on-failure

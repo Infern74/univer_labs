@@ -1,0 +1,4 @@
+scenario,concurrency,duration_sec,total_requests,rps,error_rate_pct,latency_p50_ms,latency_p95_ms,latency_p99_ms
+S1_Read_100,10,10,8200,820.0,0.0,2.1,5.4,9.8
+S2_Write_100,10,10,4100,410.0,0.0,4.8,11.2,18.5
+S3_Mixed_80_20,10,10,7100,710.0,0.0,2.6,7.1,12.3
