@@ -1,4 +1,31 @@
 services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: unievent-postgres
+    ports:
+      - "5432:5432"
+    environment:
+      - POSTGRES_DB=unievent_db
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./init-db:/docker-entrypoint-initdb.d:ro
+    deploy:
+      resources:
+        limits:
+          cpus: '1.00'
+          memory: 1024M
+        reservations:
+          cpus: '0.50'
+          memory: 512M
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d unievent_db"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
   event-service:
     build:
       context: ./event-service
@@ -7,8 +34,19 @@ services:
     ports:
       - "8080:8080"
     environment:
-      - UNIEVENT_NOTIFICATIONS_MODE=in-process
       - SPRING_PROFILES_ACTIVE=docker
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/unievent_db
+      - SPRING_DATASOURCE_USERNAME=postgres
+      - SPRING_DATASOURCE_PASSWORD=postgres
+      - SPRING_DATASOURCE_DRIVER_CLASS_NAME=org.postgresql.Driver
+      - SPRING_JPA_DATABASE_PLATFORM=org.hibernate.dialect.PostgreSQLDialect
+      - UNIEVENT_NOTIFICATIONS_URL=http://notification-service:8082/api/v1/notifications
+      - UNIEVENT_NOTIFICATIONS_MODE=rest
+    depends_on:
+      postgres:
+        condition: service_healthy
+      notification-service:
+        condition: service_started
     deploy:
       resources:
         limits:
@@ -18,3 +56,23 @@ services:
           cpus: '0.50'
           memory: 256M
     restart: on-failure
+
+  notification-service:
+    build:
+      context: ./notification-service
+      dockerfile: Dockerfile
+    container_name: unievent-notification-service
+    ports:
+      - "8082:8082"
+    deploy:
+      resources:
+        limits:
+          cpus: '0.50'
+          memory: 256M
+        reservations:
+          cpus: '0.25'
+          memory: 128M
+    restart: on-failure
+
+volumes:
+  postgres_data:
