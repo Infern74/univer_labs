@@ -1,0 +1,42 @@
+version: '3.8'
+
+services:
+  event-service:
+    build:
+      context: ./event-service
+      dockerfile: Dockerfile
+    container_name: unievent-event-service
+    ports:
+      - "8080:8080"
+    environment:
+      - UNIEVENT_NOTIFICATIONS_URL=http://notification-service:8082/api/v1/notifications
+      - UNIEVENT_NOTIFICATIONS_MODE=rest
+      - SPRING_PROFILES_ACTIVE=docker
+    depends_on:
+      - notification-service
+    deploy:
+      resources:
+        limits:
+          cpus: '1.00'
+          memory: 512M
+        reservations:
+          cpus: '0.50'
+          memory: 256M
+    restart: on-failure
+
+  notification-service:
+    build:
+      context: ./notification-service
+      dockerfile: Dockerfile
+    container_name: unievent-notification-service
+    ports:
+      - "8082:8082"
+    deploy:
+      resources:
+        limits:
+          cpus: '0.50'
+          memory: 256M
+        reservations:
+          cpus: '0.25'
+          memory: 128M
+    restart: on-failure
