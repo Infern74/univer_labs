@@ -1,0 +1,41 @@
+syntax = "proto3";
+
+package ru.unievents.proto;
+
+option java_multiple_files = true;
+option java_package = "ru.unievents.proto";
+option java_outer_classname = "NotificationsProto";
+
+// Запрос на отправку уведомления о регистрации
+message NotificationRequest {
+  int64 event_id = 1;
+  string recipient_email = 2;
+  string student_name = 3;
+  string event_title = 4;
+  string ticket_number = 5;
+  string idempotency_key = 6;
+  string request_id = 7;
+}
+
+// Ответ сервиса уведомлений
+message NotificationResponse {
+  int64 id = 1;
+  string recipient_email = 2;
+  string status = 3; // "SENT", "DELIVERED", "FAILED"
+  string message = 4;
+  int64 timestamp = 5;
+}
+
+// Пакетный запрос для потоковой рассылки (streaming)
+message NotificationBatchRequest {
+  repeated NotificationRequest items = 1;
+}
+
+// Сервис уведомлений gRPC
+service NotificationGrpcService {
+  // Унарный вызов: отправка одного уведомления с проверкой дедлайна
+  rpc SendNotification (NotificationRequest) returns (NotificationResponse);
+
+  // Потоковый вызов (server streaming): пакетная рассылка с получением потока подтверждений
+  rpc StreamNotifications (NotificationBatchRequest) returns (stream NotificationResponse);
+}

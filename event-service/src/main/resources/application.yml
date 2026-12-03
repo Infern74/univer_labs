@@ -5,10 +5,10 @@ spring:
   application:
     name: event-service
   datasource:
-    url: jdbc:h2:mem:unievents;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE
-    driverClassName: org.h2.Driver
-    username: sa
-    password: ""
+    url: ${SPRING_DATASOURCE_URL:jdbc:h2:mem:unievents;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE}
+    driverClassName: ${SPRING_DATASOURCE_DRIVER:org.h2.Driver}
+    username: ${SPRING_DATASOURCE_USERNAME:sa}
+    password: ${SPRING_DATASOURCE_PASSWORD:}
   h2:
     console:
       enabled: true
@@ -21,14 +21,59 @@ spring:
 
 unievent:
   notifications:
-    # "rest" (микросервис) или "in-process" (внутри одного процесса)
-    mode: rest
-    url: http://localhost:8082/api/v1/notifications
+    # "rest", "grpc" или "in-process"
+    mode: ${UNIEVENT_NOTIFICATIONS_MODE:rest}
+    url: ${UNIEVENT_NOTIFICATIONS_URL:http://localhost:8082/api/v1/notifications}
     connect-timeout-ms: 1000
     read-timeout-ms: 2000
+    grpc:
+      host: ${UNIEVENT_NOTIFICATIONS_GRPC_HOST:localhost}
+      port: ${UNIEVENT_NOTIFICATIONS_GRPC_PORT:9090}
+      deadline-ms: 1500
 
 management:
   endpoints:
     web:
       exposure:
         include: health,info,metrics
+
+---
+# Профиль для запуска внутри Docker Compose с отдельным контейнером PostgreSQL
+spring:
+  config:
+    activate:
+      on-profile: docker
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://postgres:5432/unievent_db}
+    driverClassName: org.postgresql.Driver
+    username: ${SPRING_DATASOURCE_USERNAME:postgres}
+    password: ${SPRING_DATASOURCE_PASSWORD:postgres}
+  jpa:
+    database-platform: org.hibernate.dialect.PostgreSQLDialect
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+unievent:
+  notifications:
+    url: ${UNIEVENT_NOTIFICATIONS_URL:http://notification-service:8082/api/v1/notifications}
+    grpc:
+      host: ${UNIEVENT_NOTIFICATIONS_GRPC_HOST:notification-service}
+      port: ${UNIEVENT_NOTIFICATIONS_GRPC_PORT:9090}
+      deadline-ms: 1500
+
+---
+# Профиль для локального запуска с внешним PostgreSQL (например, на localhost:5432)
+spring:
+  config:
+    activate:
+      on-profile: postgres
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/unievent_db}
+    driverClassName: org.postgresql.Driver
+    username: ${SPRING_DATASOURCE_USERNAME:postgres}
+    password: ${SPRING_DATASOURCE_PASSWORD:postgres}
+  jpa:
+    database-platform: org.hibernate.dialect.PostgreSQLDialect
+    hibernate:
+      ddl-auto: update
+    show-sql: false
