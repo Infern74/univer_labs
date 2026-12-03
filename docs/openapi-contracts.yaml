@@ -1,0 +1,328 @@
+openapi: 3.0.3
+info:
+  title: UniEvent API Contract
+  description: Формальный контракт REST API системы UniEvent (ЛР2 REST Декомпозиция)
+  version: 1.0.0
+
+servers:
+  - url: http://localhost:8080
+    description: Основной сервис мероприятий и регистраций (event-service)
+  - url: http://localhost:8082
+    description: Выделенный микросервис уведомлений (notification-service)
+
+paths:
+  /api/v1/events:
+    get:
+      summary: Получить список всех мероприятий (Сценарий S1 чтение)
+      operationId: getAllEvents
+      responses:
+        '200':
+          description: Успешный ответ со списком мероприятий
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/EventDto'
+    post:
+      summary: Создать новое мероприятие
+      operationId: createEvent
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateEventRequest'
+      responses:
+        '201':
+          description: Мероприятие успешно создано
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventDto'
+        '400':
+          $ref: '#/components/responses/BadRequestError'
+
+  /api/v1/events/{id}:
+    get:
+      summary: Получить мероприятие по ID (Сценарий S1 чтение)
+      operationId: getEventById
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: Найденное мероприятие
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventDto'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+
+  /api/v1/registrations:
+    post:
+      summary: Зарегистрироваться на мероприятие (Сценарий S2 запись)
+      operationId: registerStudent
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: Уникальный ключ идемпотентности клиента для защиты от дублирования
+          schema:
+            type: string
+        - name: X-Request-Id
+          in: header
+          required: false
+          description: Идентификатор сквозной трассировки запроса
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateRegistrationRequest'
+      responses:
+        '201':
+          description: Регистрация успешно создана (или возвращен ранее сохраненный результат по ключу идемпотентности)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RegistrationDto'
+        '400':
+          $ref: '#/components/responses/BadRequestError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+        '409':
+          description: Конфликт (мероприятие заполнено или студент уже зарегистрирован)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/v1/registrations/{id}:
+    get:
+      summary: Получить регистрацию по ID
+      operationId: getRegistrationById
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RegistrationDto'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+    delete:
+      summary: Отменить регистрацию
+      operationId: cancelRegistration
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '204':
+          description: Регистрация отменена, место освобождено
+
+  /api/v1/notifications:
+    post:
+      summary: Отправить уведомление (Внутренний межсервисный REST API)
+      operationId: sendNotification
+      parameters:
+        - name: X-Request-Id
+          in: header
+          required: false
+          schema:
+            type: string
+        - name: X-Simulate-Delay-Ms
+          in: header
+          required: false
+          description: Задержка для Эксперимента 3 (тест таймаутов)
+          schema:
+            type: integer
+        - name: X-Simulate-Error
+          in: header
+          required: false
+          description: Симуляция ошибки 500 для Эксперимента 2 (тест сбоя)
+          schema:
+            type: boolean
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SendNotificationRequest'
+      responses:
+        '201':
+          description: Уведомление отправлено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationResponse'
+        '500':
+          description: Внутренняя ошибка сервиса уведомлений
+
+components:
+  schemas:
+    EventDto:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        title:
+          type: string
+        description:
+          type: string
+        location:
+          type: string
+        startTime:
+          type: string
+          format: date-time
+        maxSeats:
+          type: integer
+        bookedSeats:
+          type: integer
+        availableSeats:
+          type: integer
+
+    CreateEventRequest:
+      type: object
+      required:
+        - title
+        - location
+        - startTime
+        - maxSeats
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+        location:
+          type: string
+        startTime:
+          type: string
+          format: date-time
+        maxSeats:
+          type: integer
+          minimum: 1
+
+    CreateRegistrationRequest:
+      type: object
+      required:
+        - eventId
+        - studentName
+        - studentEmail
+      properties:
+        eventId:
+          type: integer
+          format: int64
+        studentName:
+          type: string
+        studentEmail:
+          type: string
+          format: email
+
+    RegistrationDto:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        eventId:
+          type: integer
+          format: int64
+        studentName:
+          type: string
+        studentEmail:
+          type: string
+        status:
+          type: string
+          enum: [CONFIRMED, CANCELLED, DEGRADED_NOTIFICATION]
+        ticketNumber:
+          type: string
+        registeredAt:
+          type: string
+          format: date-time
+        idempotencyKey:
+          type: string
+        notificationStatusNote:
+          type: string
+
+    SendNotificationRequest:
+      type: object
+      required:
+        - recipientEmail
+        - subject
+        - message
+      properties:
+        recipientEmail:
+          type: string
+          format: email
+        subject:
+          type: string
+        message:
+          type: string
+
+    NotificationResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        recipientEmail:
+          type: string
+        subject:
+          type: string
+        message:
+          type: string
+        status:
+          type: string
+        sentAt:
+          type: string
+          format: date-time
+
+    ErrorResponse:
+      type: object
+      properties:
+        timestamp:
+          type: string
+          format: date-time
+        status:
+          type: integer
+        error:
+          type: string
+        message:
+          type: string
+        path:
+          type: string
+        requestId:
+          type: string
+
+  responses:
+    BadRequestError:
+      description: Некорректный запрос или ошибка валидации
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    NotFoundError:
+      description: Ресурс не найден
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
