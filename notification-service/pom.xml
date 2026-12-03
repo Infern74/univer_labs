@@ -15,7 +15,7 @@
     <artifactId>notification-service</artifactId>
     <version>1.0.0-SNAPSHOT</version>
     <name>UniEvent - Notification Service</name>
-    <description>Микросервис отправки уведомлений UniEvent (REST)</description>
+    <description>Микросервис отправки уведомлений UniEvent (REST + gRPC)</description>
 
     <dependencies>
         <dependency>
@@ -29,6 +29,24 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-actuator</artifactId>
+        </dependency>
+
+        <!-- gRPC & Protobuf -->
+        <dependency>
+            <groupId>io.grpc</groupId>
+            <artifactId>grpc-netty-shaded</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.grpc</groupId>
+            <artifactId>grpc-protobuf</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.grpc</groupId>
+            <artifactId>grpc-stub</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.google.protobuf</groupId>
+            <artifactId>protobuf-java</artifactId>
         </dependency>
 
         <dependency>

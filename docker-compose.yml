@@ -41,7 +41,9 @@ services:
       - SPRING_DATASOURCE_DRIVER_CLASS_NAME=org.postgresql.Driver
       - SPRING_JPA_DATABASE_PLATFORM=org.hibernate.dialect.PostgreSQLDialect
       - UNIEVENT_NOTIFICATIONS_URL=http://notification-service:8082/api/v1/notifications
-      - UNIEVENT_NOTIFICATIONS_MODE=rest
+      - UNIEVENT_NOTIFICATIONS_MODE=grpc
+      - UNIEVENT_NOTIFICATIONS_GRPC_HOST=notification-service
+      - UNIEVENT_NOTIFICATIONS_GRPC_PORT=9090
     depends_on:
       postgres:
         condition: service_healthy
@@ -64,6 +66,7 @@ services:
     container_name: unievent-notification-service
     ports:
       - "8082:8082"
+      - "9090:9090"
     deploy:
       resources:
         limits:
