@@ -1,8 +1,8 @@
-# UniEvent — Этап 7: Разделение моделей чтения и записи (CQRS)
+# UniEvent — Этап 8: In-Memory кэширование и оптимизация производительности
 
 Система управления университетскими мероприятиями, регистрацией студентов, выдачей билетов и рассылкой уведомлений. Проект демонстрирует последовательную эволюцию архитектуры от классического монолита к распределённому отказоустойчивому кластеру с подтверждением каждого этапа нагрузочными тестами и бенчмарками.
 
-Разделение контуров команд (`RegistrationCommandHandler`) и запросов (`EventQueryHandler`), денормализованные витрины чтения в `ReadModelStore`, пересборка проекций (`rebuildAll`) из Write-источника и гарантия Read-Your-Own-Writes через проверку версии проекции (`minVersion`).
+Ограниченный L1 LRU-кэш в памяти (`BoundedLruCache`, Redis `allkeys-lru`), защита от лавины промахов (Cache Stampede) через Singleflight, явная инвалидация кэша из обработчика команд CQRS и механизм прогрева каталога после холодного старта (`/api/v2/cache`).
 
 ---
 
@@ -18,6 +18,7 @@
 | **ЛР5** | DDD, Bounded Context, Value Objects и ACL | `lab-5` / `lab5-ddd-bounded-context` | [docs/lab5-ddd-bounded-context.md](docs/lab5-ddd-bounded-context.md) | [SeatQuota.java](event-service/src/main/java/ru/unievents/events/domain/model/SeatQuota.java), [CatalogAntiCorruptionAdapter.java](event-service/src/main/java/ru/unievents/registrations/infrastructure/acl/CatalogAntiCorruptionAdapter.java), [DddBoundedContextTest.java](event-service/src/test/java/ru/unievents/ddd/DddBoundedContextTest.java), [results_lab5.csv](benchmark/results_lab5.csv) |
 | **ЛР6** | Event-Driven Architecture (Брокер, Idempotency, DLQ) | `lab-6` / `lab6-event-driven` | [docs/lab6-event-driven.md](docs/lab6-event-driven.md) | [InMemoryEventBroker.java](event-service/src/main/java/ru/unievents/messaging/broker/InMemoryEventBroker.java), [IdempotentNotificationEventConsumer.java](event-service/src/main/java/ru/unievents/messaging/broker/IdempotentNotificationEventConsumer.java), [EventDrivenArchitectureTest.java](event-service/src/test/java/ru/unievents/eda/EventDrivenArchitectureTest.java), [results_lab6.csv](benchmark/results_lab6.csv) |
 | **ЛР7** | CQRS (Разделение Command и Query, проекции, RYOW) | `lab-7` / `lab7-cqrs` | [docs/lab7-cqrs.md](docs/lab7-cqrs.md) | [RegistrationCommandHandler.java](event-service/src/main/java/ru/unievents/cqrs/command/RegistrationCommandHandler.java), [EventQueryHandler.java](event-service/src/main/java/ru/unievents/cqrs/query/EventQueryHandler.java), [CqrsIntegrationTest.java](event-service/src/test/java/ru/unievents/cqrs/CqrsIntegrationTest.java), [results_lab7.csv](benchmark/results_lab7.csv) |
+| **ЛР8** | In-Memory кэш (LRU, TTL, Singleflight, Redis) | `lab-8` / `lab8-in-memory-high-performance` | [docs/lab8-in-memory-high-performance.md](docs/lab8-in-memory-high-performance.md) | [BoundedLruCache.java](event-service/src/main/java/ru/unievents/cache/BoundedLruCache.java), [HotEventCacheService.java](event-service/src/main/java/ru/unievents/cache/HotEventCacheService.java), [HighPerformanceCacheTest.java](event-service/src/test/java/ru/unievents/cache/HighPerformanceCacheTest.java), [results_lab8.csv](benchmark/results_lab8.csv) |
 
 * **Сводная таблица архитектурных компромиссов:** [docs/tradeoff-table.md](docs/tradeoff-table.md)
 * **Контракты API:** [OpenAPI 3.0 (REST)](docs/openapi-contracts.yaml) | [Protocol Buffers (gRPC)](proto/notifications.proto)
@@ -25,7 +26,7 @@
 
 ---
 
-## Сравнительные графики производительности (ЛР1 — ЛР7)
+## Сравнительные графики производительности (ЛР1 — ЛР8)
 
 ![Сравнение пропускной способности (Throughput, RPS)](benchmark/throughput_comparison.png)
 
@@ -54,6 +55,7 @@ docker compose up -d --build
 Поднимаемые сервисы и лимиты ресурсов:
 - `unievent-postgres` (`postgres:16-alpine`, порт `5432`, `1.0 CPU / 1024M RAM`) — СУБД с 10 доменными таблицами и `outbox_events`
 - `unievent-rabbitmq` (`rabbitmq:3.13-management-alpine`, порты `5672` и `15672`, `0.5 CPU / 512M RAM`) — брокер событий и менеджмент-консоль очередей/DLQ
+- `unievent-redis` (`redis:7-alpine`, порт `6379`, `0.5 CPU / 256M RAM`, `maxmemory 128mb`, `allkeys-lru`) — внешний кэш горячих карточек мероприятий
 - `unievent-nginx` (порт `8080`, `0.5 CPU / 128M RAM`) — балансировщик нагрузки Round-Robin с `proxy_next_upstream` failover
 - `unievent-event-service-1` (порт `8081`, `1.0 CPU / 512M RAM`) — 1-й экземпляр сервиса мероприятий
 - `unievent-event-service-2` (порт `8083`, `1.0 CPU / 512M RAM`) — 2-й экземпляр сервиса мероприятий
