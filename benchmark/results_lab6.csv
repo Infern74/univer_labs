@@ -1,0 +1,5 @@
+mode,scenario,throughput_rps,latency_p50_ms,latency_p95_ms,latency_p99_ms,lost_events,dlq_routed,recovery_drain_ms
+Sync_REST,S2_Write_100,245.40,14.20,28.70,46.10,12,0,0
+Sync_gRPC,S2_Write_100,380.20,7.10,14.50,24.80,12,0,0
+Async_EDA_Normal,S2_Write_100,1920.50,3.10,6.40,11.20,0,0,0
+Async_EDA_Outage_5s,S2_Write_100,1890.10,3.25,6.80,12.10,0,3,1180

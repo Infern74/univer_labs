@@ -1,8 +1,8 @@
-# UniEvent — Этап 5: Предметно-ориентированное проектирование (DDD) и Bounded Context
+# UniEvent — Этап 6: Event-Driven Architecture и брокер сообщений
 
 Система управления университетскими мероприятиями, регистрацией студентов, выдачей билетов и рассылкой уведомлений. Проект демонстрирует последовательную эволюцию архитектуры от классического монолита к распределённому отказоустойчивому кластеру с подтверждением каждого этапа нагрузочными тестами и бенчмарками.
 
-Выделение трёх ограниченных контекстов (`Catalog`, `Ticketing`, `Notifications`), формализация единого языка через объекты-значения (`EventId`, `SeatQuota`, `Participant`, `StudentEmail`, `TicketCode`, `EventSnapshot`), перенос бизнес-инвариантов внутрь агрегатов и изоляция границ через Anti-Corruption Layer (`CatalogAntiCorruptionAdapter`, `NotificationAntiCorruptionAdapter`).
+Асинхронная передача версионированных событий (`RegistrationEventEnvelope`, `schemaVersion=v1`, `correlationId`) из Transactional Outbox в брокер сообщений (`RabbitMQ` / `InMemoryEventBroker`), идемпотентный потребитель (`ProcessedEventStore`) и изоляция отравленных сообщений в Dead Letter Queue (`DeadLetterMessage`).
 
 ---
 
@@ -16,6 +16,7 @@
 | **ЛР3** | Межсервисный протокол gRPC и Protocol Buffers | `lab-3` / `lab3-grpc` | [docs/lab3-grpc.md](docs/lab3-grpc.md) | [notifications.proto](proto/notifications.proto), [GrpcNotificationClient.java](event-service/src/main/java/ru/unievents/notifications/infrastructure/grpc/GrpcNotificationClient.java), [results_lab3.csv](benchmark/results_lab3.csv) |
 | **ЛР4** | Распределённая система (Nginx, Outbox Saga, Chaos Test) | `lab-4` / `lab4-distributed-systems` | [docs/lab4-distributed-systems.md](docs/lab4-distributed-systems.md) | [nginx.conf](nginx/nginx.conf), [OutboxProcessor.java](event-service/src/main/java/ru/unievents/registrations/infrastructure/persistence/OutboxProcessor.java), [chaos_test.py](benchmark/chaos_test.py), [results_lab4.csv](benchmark/results_lab4.csv) |
 | **ЛР5** | DDD, Bounded Context, Value Objects и ACL | `lab-5` / `lab5-ddd-bounded-context` | [docs/lab5-ddd-bounded-context.md](docs/lab5-ddd-bounded-context.md) | [SeatQuota.java](event-service/src/main/java/ru/unievents/events/domain/model/SeatQuota.java), [CatalogAntiCorruptionAdapter.java](event-service/src/main/java/ru/unievents/registrations/infrastructure/acl/CatalogAntiCorruptionAdapter.java), [DddBoundedContextTest.java](event-service/src/test/java/ru/unievents/ddd/DddBoundedContextTest.java), [results_lab5.csv](benchmark/results_lab5.csv) |
+| **ЛР6** | Event-Driven Architecture (Брокер, Idempotency, DLQ) | `lab-6` / `lab6-event-driven` | [docs/lab6-event-driven.md](docs/lab6-event-driven.md) | [InMemoryEventBroker.java](event-service/src/main/java/ru/unievents/messaging/broker/InMemoryEventBroker.java), [IdempotentNotificationEventConsumer.java](event-service/src/main/java/ru/unievents/messaging/broker/IdempotentNotificationEventConsumer.java), [EventDrivenArchitectureTest.java](event-service/src/test/java/ru/unievents/eda/EventDrivenArchitectureTest.java), [results_lab6.csv](benchmark/results_lab6.csv) |
 
 * **Сводная таблица архитектурных компромиссов:** [docs/tradeoff-table.md](docs/tradeoff-table.md)
 * **Контракты API:** [OpenAPI 3.0 (REST)](docs/openapi-contracts.yaml) | [Protocol Buffers (gRPC)](proto/notifications.proto)
@@ -23,7 +24,7 @@
 
 ---
 
-## Сравнительные графики производительности (ЛР1 — ЛР5)
+## Сравнительные графики производительности (ЛР1 — ЛР6)
 
 ![Сравнение пропускной способности (Throughput, RPS)](benchmark/throughput_comparison.png)
 
@@ -51,6 +52,7 @@ docker compose up -d --build
 ```
 Поднимаемые сервисы и лимиты ресурсов:
 - `unievent-postgres` (`postgres:16-alpine`, порт `5432`, `1.0 CPU / 1024M RAM`) — СУБД с 10 доменными таблицами и `outbox_events`
+- `unievent-rabbitmq` (`rabbitmq:3.13-management-alpine`, порты `5672` и `15672`, `0.5 CPU / 512M RAM`) — брокер событий и менеджмент-консоль очередей/DLQ
 - `unievent-nginx` (порт `8080`, `0.5 CPU / 128M RAM`) — балансировщик нагрузки Round-Robin с `proxy_next_upstream` failover
 - `unievent-event-service-1` (порт `8081`, `1.0 CPU / 512M RAM`) — 1-й экземпляр сервиса мероприятий
 - `unievent-event-service-2` (порт `8083`, `1.0 CPU / 512M RAM`) — 2-й экземпляр сервиса мероприятий
