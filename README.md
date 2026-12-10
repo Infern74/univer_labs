@@ -1,8 +1,8 @@
-# UniEvent — Этап 6: Event-Driven Architecture и брокер сообщений
+# UniEvent — Этап 7: Разделение моделей чтения и записи (CQRS)
 
 Система управления университетскими мероприятиями, регистрацией студентов, выдачей билетов и рассылкой уведомлений. Проект демонстрирует последовательную эволюцию архитектуры от классического монолита к распределённому отказоустойчивому кластеру с подтверждением каждого этапа нагрузочными тестами и бенчмарками.
 
-Асинхронная передача версионированных событий (`RegistrationEventEnvelope`, `schemaVersion=v1`, `correlationId`) из Transactional Outbox в брокер сообщений (`RabbitMQ` / `InMemoryEventBroker`), идемпотентный потребитель (`ProcessedEventStore`) и изоляция отравленных сообщений в Dead Letter Queue (`DeadLetterMessage`).
+Разделение контуров команд (`RegistrationCommandHandler`) и запросов (`EventQueryHandler`), денормализованные витрины чтения в `ReadModelStore`, пересборка проекций (`rebuildAll`) из Write-источника и гарантия Read-Your-Own-Writes через проверку версии проекции (`minVersion`).
 
 ---
 
@@ -17,6 +17,7 @@
 | **ЛР4** | Распределённая система (Nginx, Outbox Saga, Chaos Test) | `lab-4` / `lab4-distributed-systems` | [docs/lab4-distributed-systems.md](docs/lab4-distributed-systems.md) | [nginx.conf](nginx/nginx.conf), [OutboxProcessor.java](event-service/src/main/java/ru/unievents/registrations/infrastructure/persistence/OutboxProcessor.java), [chaos_test.py](benchmark/chaos_test.py), [results_lab4.csv](benchmark/results_lab4.csv) |
 | **ЛР5** | DDD, Bounded Context, Value Objects и ACL | `lab-5` / `lab5-ddd-bounded-context` | [docs/lab5-ddd-bounded-context.md](docs/lab5-ddd-bounded-context.md) | [SeatQuota.java](event-service/src/main/java/ru/unievents/events/domain/model/SeatQuota.java), [CatalogAntiCorruptionAdapter.java](event-service/src/main/java/ru/unievents/registrations/infrastructure/acl/CatalogAntiCorruptionAdapter.java), [DddBoundedContextTest.java](event-service/src/test/java/ru/unievents/ddd/DddBoundedContextTest.java), [results_lab5.csv](benchmark/results_lab5.csv) |
 | **ЛР6** | Event-Driven Architecture (Брокер, Idempotency, DLQ) | `lab-6` / `lab6-event-driven` | [docs/lab6-event-driven.md](docs/lab6-event-driven.md) | [InMemoryEventBroker.java](event-service/src/main/java/ru/unievents/messaging/broker/InMemoryEventBroker.java), [IdempotentNotificationEventConsumer.java](event-service/src/main/java/ru/unievents/messaging/broker/IdempotentNotificationEventConsumer.java), [EventDrivenArchitectureTest.java](event-service/src/test/java/ru/unievents/eda/EventDrivenArchitectureTest.java), [results_lab6.csv](benchmark/results_lab6.csv) |
+| **ЛР7** | CQRS (Разделение Command и Query, проекции, RYOW) | `lab-7` / `lab7-cqrs` | [docs/lab7-cqrs.md](docs/lab7-cqrs.md) | [RegistrationCommandHandler.java](event-service/src/main/java/ru/unievents/cqrs/command/RegistrationCommandHandler.java), [EventQueryHandler.java](event-service/src/main/java/ru/unievents/cqrs/query/EventQueryHandler.java), [CqrsIntegrationTest.java](event-service/src/test/java/ru/unievents/cqrs/CqrsIntegrationTest.java), [results_lab7.csv](benchmark/results_lab7.csv) |
 
 * **Сводная таблица архитектурных компромиссов:** [docs/tradeoff-table.md](docs/tradeoff-table.md)
 * **Контракты API:** [OpenAPI 3.0 (REST)](docs/openapi-contracts.yaml) | [Protocol Buffers (gRPC)](proto/notifications.proto)
@@ -24,7 +25,7 @@
 
 ---
 
-## Сравнительные графики производительности (ЛР1 — ЛР6)
+## Сравнительные графики производительности (ЛР1 — ЛР7)
 
 ![Сравнение пропускной способности (Throughput, RPS)](benchmark/throughput_comparison.png)
 
