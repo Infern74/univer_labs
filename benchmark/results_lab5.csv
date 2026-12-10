@@ -1,0 +1,4 @@
+variant,scenario,throughput_rps,latency_p50_ms,latency_p95_ms,latency_p99_ms,acl_overhead_ms,files_touched_rule1,files_touched_rule2,files_touched_rule3
+Before_DDD,S3_Mixed_80_20,1640.80,5.20,10.90,19.40,0.00,3,3,4
+DDD_ACL,S3_Mixed_80_20,1615.40,5.35,11.20,19.90,0.12,1,1,1
+DDD_ACL_InMemory_Unit,S2_Domain_Rules,485000.00,0.002,0.005,0.011,0.00,1,1,1

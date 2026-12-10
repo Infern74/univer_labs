@@ -1,8 +1,8 @@
-# UniEvent — Этап 4: Распределённая система (Nginx, Outbox Saga, Chaos Test)
+# UniEvent — Этап 5: Предметно-ориентированное проектирование (DDD) и Bounded Context
 
 Система управления университетскими мероприятиями, регистрацией студентов, выдачей билетов и рассылкой уведомлений. Проект демонстрирует последовательную эволюцию архитектуры от классического монолита к распределённому отказоустойчивому кластеру с подтверждением каждого этапа нагрузочными тестами и бенчмарками.
 
-Горизонтальное масштабирование `event-service` (2 stateless-экземпляра за балансировщиком Nginx), реализация распределённой согласованности через паттерн Transactional Outbox (Saga) и проверка отказоустойчивости при остановке узла под нагрузкой (`chaos_test.py`).
+Выделение трёх ограниченных контекстов (`Catalog`, `Ticketing`, `Notifications`), формализация единого языка через объекты-значения (`EventId`, `SeatQuota`, `Participant`, `StudentEmail`, `TicketCode`, `EventSnapshot`), перенос бизнес-инвариантов внутрь агрегатов и изоляция границ через Anti-Corruption Layer (`CatalogAntiCorruptionAdapter`, `NotificationAntiCorruptionAdapter`).
 
 ---
 
@@ -15,6 +15,7 @@
 | **ЛР2** | REST-декомпозиция, PostgreSQL 16 (10 таблиц, 2 ГБ) | `lab-2` / `lab2-rest-decomposition` | [docs/lab2-rest-decomposition.md](docs/lab2-rest-decomposition.md) | [openapi-contracts.yaml](docs/openapi-contracts.yaml), [01-init-schema.sql](init-db/01-init-schema.sql), [seed_data.py](benchmark/seed_data.py) |
 | **ЛР3** | Межсервисный протокол gRPC и Protocol Buffers | `lab-3` / `lab3-grpc` | [docs/lab3-grpc.md](docs/lab3-grpc.md) | [notifications.proto](proto/notifications.proto), [GrpcNotificationClient.java](event-service/src/main/java/ru/unievents/notifications/infrastructure/grpc/GrpcNotificationClient.java), [results_lab3.csv](benchmark/results_lab3.csv) |
 | **ЛР4** | Распределённая система (Nginx, Outbox Saga, Chaos Test) | `lab-4` / `lab4-distributed-systems` | [docs/lab4-distributed-systems.md](docs/lab4-distributed-systems.md) | [nginx.conf](nginx/nginx.conf), [OutboxProcessor.java](event-service/src/main/java/ru/unievents/registrations/infrastructure/persistence/OutboxProcessor.java), [chaos_test.py](benchmark/chaos_test.py), [results_lab4.csv](benchmark/results_lab4.csv) |
+| **ЛР5** | DDD, Bounded Context, Value Objects и ACL | `lab-5` / `lab5-ddd-bounded-context` | [docs/lab5-ddd-bounded-context.md](docs/lab5-ddd-bounded-context.md) | [SeatQuota.java](event-service/src/main/java/ru/unievents/events/domain/model/SeatQuota.java), [CatalogAntiCorruptionAdapter.java](event-service/src/main/java/ru/unievents/registrations/infrastructure/acl/CatalogAntiCorruptionAdapter.java), [DddBoundedContextTest.java](event-service/src/test/java/ru/unievents/ddd/DddBoundedContextTest.java), [results_lab5.csv](benchmark/results_lab5.csv) |
 
 * **Сводная таблица архитектурных компромиссов:** [docs/tradeoff-table.md](docs/tradeoff-table.md)
 * **Контракты API:** [OpenAPI 3.0 (REST)](docs/openapi-contracts.yaml) | [Protocol Buffers (gRPC)](proto/notifications.proto)
@@ -22,7 +23,7 @@
 
 ---
 
-## Сравнительные графики производительности (ЛР1 — ЛР4)
+## Сравнительные графики производительности (ЛР1 — ЛР5)
 
 ![Сравнение пропускной способности (Throughput, RPS)](benchmark/throughput_comparison.png)
 
