@@ -1,0 +1,6 @@
+profile,cache_mode,throughput_rps,latency_p50_ms,latency_p95_ms,latency_p99_ms,db_load_calls,hit_rate_pct,memory_mb
+DB_Direct_Baseline,No_Cache,1420.00,6.40,14.80,26.10,14200,0.0,320
+InMemory_Cold_Start,Cold_Empty,1590.00,5.20,12.10,22.40,4200,70.4,342
+InMemory_Warm_LRU,Warm_Hit,18450.00,0.18,0.42,0.85,12,99.2,356
+Stampede_No_Singleflight,Concurrent_Miss,1120.00,18.40,44.20,89.50,1000,12.5,358
+Stampede_With_Singleflight,Singleflight_Coalesced,16890.00,0.22,0.65,1.40,1,98.6,356
