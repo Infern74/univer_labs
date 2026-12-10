@@ -1,0 +1,7 @@
+workload,architecture,read_pct,write_pct,throughput_rps,read_p50_ms,read_p95_ms,write_p95_ms,projection_lag_ms
+S_99_1,Unified_SQL,99,1,1180.00,6.40,14.80,18.20,0
+S_99_1,CQRS_ReadModel,99,1,6840.00,0.45,1.20,19.40,3.2
+S_80_20,Unified_SQL,80,20,1420.00,7.10,16.40,21.50,0
+S_80_20,CQRS_ReadModel,80,20,4650.00,0.60,1.65,22.90,4.8
+S_50_50,Unified_SQL,50,50,1150.00,8.90,21.30,26.80,0
+S_50_50,CQRS_ReadModel,50,50,1580.00,1.10,2.80,31.20,14.5
