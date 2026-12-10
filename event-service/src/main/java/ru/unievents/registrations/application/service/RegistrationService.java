@@ -4,17 +4,15 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import ru.unievents.events.domain.exception.EventNotFoundException;
-import ru.unievents.events.domain.model.Event;
-import ru.unievents.events.domain.repository.EventRepository;
-import ru.unievents.notifications.application.dto.NotificationDto;
-import ru.unievents.notifications.application.service.NotificationService;
-import ru.unievents.notifications.domain.model.NotificationStatus;
 import ru.unievents.registrations.application.dto.CreateRegistrationRequest;
 import ru.unievents.registrations.application.dto.RegistrationDto;
 import ru.unievents.registrations.domain.exception.DuplicateRegistrationException;
+import ru.unievents.registrations.domain.model.EventSnapshot;
 import ru.unievents.registrations.domain.model.Registration;
 import ru.unievents.registrations.domain.model.RegistrationStatus;
+import ru.unievents.registrations.domain.port.EventCatalogPort;
+import ru.unievents.registrations.domain.port.NotificationDispatchPort;
+import ru.unievents.registrations.domain.port.NotificationDispatchPort.NotificationDispatchResult;
 import ru.unievents.registrations.domain.port.RegistrationEventPublisher;
 import ru.unievents.registrations.domain.repository.RegistrationRepository;
 
@@ -26,18 +24,18 @@ public class RegistrationService {
     private static final Logger log = LoggerFactory.getLogger(RegistrationService.class);
 
     private final RegistrationRepository registrationRepository;
-    private final EventRepository eventRepository;
-    private final NotificationService notificationService;
+    private final EventCatalogPort eventCatalogPort;
+    private final NotificationDispatchPort notificationDispatchPort;
     private final RegistrationEventPublisher eventPublisher;
 
     public RegistrationService(
             RegistrationRepository registrationRepository,
-            EventRepository eventRepository,
-            NotificationService notificationService,
+            EventCatalogPort eventCatalogPort,
+            NotificationDispatchPort notificationDispatchPort,
             RegistrationEventPublisher eventPublisher) {
         this.registrationRepository = registrationRepository;
-        this.eventRepository = eventRepository;
-        this.notificationService = notificationService;
+        this.eventCatalogPort = eventCatalogPort;
+        this.notificationDispatchPort = notificationDispatchPort;
         this.eventPublisher = eventPublisher;
     }
 
@@ -51,19 +49,17 @@ public class RegistrationService {
             }
         }
 
-        Event event = eventRepository.findById(request.eventId())
-                .orElseThrow(() -> new EventNotFoundException(request.eventId()));
+        EventSnapshot snapshot = eventCatalogPort.loadSnapshot(request.eventId());
 
         if (registrationRepository.existsByEventIdAndStudentEmail(request.eventId(), request.studentEmail())) {
             throw new DuplicateRegistrationException("Студент " + request.studentEmail() + " уже зарегистрирован на это мероприятие");
         }
 
-        event.bookSeat();
-        eventRepository.save(event);
+        snapshot = eventCatalogPort.reserveSeat(snapshot.eventId());
 
         Registration registration = new Registration(
                 null,
-                event.getId(),
+                snapshot.eventId(),
                 request.studentName(),
                 request.studentEmail(),
                 RegistrationStatus.CONFIRMED,
@@ -76,7 +72,7 @@ public class RegistrationService {
         if (eventPublisher != null) {
             eventPublisher.publishRegistrationCreated(
                     savedRegistration.getId(),
-                    event.getId(),
+                    snapshot.eventId(),
                     savedRegistration.getStudentEmail(),
                     savedRegistration.getTicketNumber()
             );
@@ -84,13 +80,13 @@ public class RegistrationService {
 
         String noteInfo = "Notification sent successfully";
         try {
-            NotificationDto notificationResult = notificationService.sendTicketNotification(
+            NotificationDispatchResult notificationResult = notificationDispatchPort.dispatchTicket(
                     savedRegistration.getStudentEmail(),
-                    event.getTitle(),
+                    snapshot.title(),
                     savedRegistration.getTicketNumber()
             );
 
-            if (notificationResult.status() == NotificationStatus.DEGRADED) {
+            if (notificationResult.degraded()) {
                 savedRegistration.setStatus(RegistrationStatus.DEGRADED_NOTIFICATION);
                 registrationRepository.save(savedRegistration);
                 noteInfo = "Notification service unavailable; registration confirmed with degraded notification status";
@@ -126,11 +122,7 @@ public class RegistrationService {
 
         reg.cancel();
         registrationRepository.save(reg);
-
-        eventRepository.findById(reg.getEventId()).ifPresent(event -> {
-            event.releaseSeat();
-            eventRepository.save(event);
-        });
+        eventCatalogPort.releaseSeat(reg.getEventId());
     }
 
     private RegistrationDto toDto(Registration reg, String note) {

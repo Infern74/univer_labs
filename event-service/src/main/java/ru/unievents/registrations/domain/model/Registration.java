@@ -2,25 +2,24 @@ package ru.unievents.registrations.domain.model;
 
 import java.time.LocalDateTime;
 import java.util.Objects;
-import java.util.UUID;
 
 public class Registration {
     private Long id;
     private Long eventId;
-    private String studentName;
-    private String studentEmail;
+    private Participant participant;
     private RegistrationStatus status;
-    private String ticketNumber;
+    private TicketCode ticketCode;
     private LocalDateTime registeredAt;
     private String idempotencyKey;
 
     public Registration(Long id, Long eventId, String studentName, String studentEmail, RegistrationStatus status, String ticketNumber, LocalDateTime registeredAt, String idempotencyKey) {
         this.id = id;
         this.eventId = Objects.requireNonNull(eventId, "ID мероприятия обязателен");
-        this.studentName = Objects.requireNonNull(studentName, "Имя студента обязательно");
-        this.studentEmail = Objects.requireNonNull(studentEmail, "Email студента обязателен");
+        Objects.requireNonNull(studentName, "Имя студента обязательно");
+        Objects.requireNonNull(studentEmail, "Email студента обязателен");
+        this.participant = Participant.of(studentName, studentEmail);
         this.status = status != null ? status : RegistrationStatus.CONFIRMED;
-        this.ticketNumber = ticketNumber != null ? ticketNumber : "TKT-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
+        this.ticketCode = ticketNumber != null ? new TicketCode(ticketNumber) : TicketCode.generate();
         this.registeredAt = registeredAt != null ? registeredAt : LocalDateTime.now();
         this.idempotencyKey = idempotencyKey;
     }
@@ -36,11 +35,13 @@ public class Registration {
     public void setId(Long id) { this.id = id; }
 
     public Long getEventId() { return eventId; }
-    public String getStudentName() { return studentName; }
-    public String getStudentEmail() { return studentEmail; }
+    public Participant getParticipant() { return participant; }
+    public String getStudentName() { return participant.fullName(); }
+    public String getStudentEmail() { return participant.email().value(); }
     public RegistrationStatus getStatus() { return status; }
     public void setStatus(RegistrationStatus status) { this.status = status; }
-    public String getTicketNumber() { return ticketNumber; }
+    public TicketCode getTicketCode() { return ticketCode; }
+    public String getTicketNumber() { return ticketCode.value(); }
     public LocalDateTime getRegisteredAt() { return registeredAt; }
     public String getIdempotencyKey() { return idempotencyKey; }
 }

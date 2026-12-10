@@ -9,59 +9,52 @@ public class Event {
     private String description;
     private String location;
     private LocalDateTime startTime;
-    private int maxSeats;
-    private int bookedSeats;
+    private SeatQuota seatQuota;
 
     public Event(Long id, String title, String description, String location, LocalDateTime startTime, int maxSeats, int bookedSeats) {
-        if (maxSeats <= 0) {
-            throw new IllegalArgumentException("Вместимость мероприятия должна быть больше 0");
-        }
-        if (bookedSeats < 0 || bookedSeats > maxSeats) {
-            throw new IllegalArgumentException("Забронированные места не могут быть отрицательными или превышать лимит");
-        }
         this.id = id;
         this.title = Objects.requireNonNull(title, "Название не может быть пустым");
         this.description = description;
         this.location = Objects.requireNonNull(location, "Место проведения не может быть пустым");
         this.startTime = Objects.requireNonNull(startTime, "Время начала не может быть пустым");
-        this.maxSeats = maxSeats;
-        this.bookedSeats = bookedSeats;
+        this.seatQuota = new SeatQuota(maxSeats, bookedSeats);
     }
 
     public boolean hasAvailableSeats() {
-        return bookedSeats < maxSeats;
+        return seatQuota.hasAvailableSeats();
     }
 
     public void bookSeat() {
-        if (!hasAvailableSeats()) {
-            throw new IllegalStateException("Все места на мероприятие '" + title + "' уже заняты");
-        }
-        this.bookedSeats++;
+        this.seatQuota = seatQuota.reserve(title);
     }
 
     public void releaseSeat() {
-        if (this.bookedSeats > 0) {
-            this.bookedSeats--;
-        }
+        this.seatQuota = seatQuota.release();
+    }
+
+    public int getAvailableSeats() {
+        return seatQuota.availableSeats();
+    }
+
+    public EventId getEventId() {
+        return id != null ? new EventId(id) : null;
+    }
+
+    public SeatQuota getSeatQuota() {
+        return seatQuota;
     }
 
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
-
     public String getTitle() { return title; }
-    public void setTitle(String title) { this.title = title; }
-
+    public void setTitle(String title) { this.title = Objects.requireNonNull(title, "Название не может быть пустым"); }
     public String getDescription() { return description; }
     public void setDescription(String description) { this.description = description; }
-
     public String getLocation() { return location; }
-    public void setLocation(String location) { this.location = location; }
-
+    public void setLocation(String location) { this.location = Objects.requireNonNull(location, "Место проведения не может быть пустым"); }
     public LocalDateTime getStartTime() { return startTime; }
-    public void setStartTime(LocalDateTime startTime) { this.startTime = startTime; }
-
-    public int getMaxSeats() { return maxSeats; }
-    public void setMaxSeats(int maxSeats) { this.maxSeats = maxSeats; }
-
-    public int getBookedSeats() { return bookedSeats; }
+    public void setStartTime(LocalDateTime startTime) { this.startTime = Objects.requireNonNull(startTime, "Время начала не может быть пустым"); }
+    public int getMaxSeats() { return seatQuota.maxSeats(); }
+    public void setMaxSeats(int maxSeats) { this.seatQuota = seatQuota.resize(maxSeats); }
+    public int getBookedSeats() { return seatQuota.bookedSeats(); }
 }
